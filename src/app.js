@@ -1,80 +1,86 @@
 import express from "express";
-
-//mock de dados
-let selecoes = [
-  {
-    id: 1,
-    nome: "Brasil",
-    grupo: "grupo G",
-  },
-  {
-    id: 2,
-    nome: "Camarões",
-    grupo: "grupo G",
-  },
-  {
-    id:3,
-    nome: "Sérvia",
-    grupo: "grupo G",
-  },
-  {
-    id:4,
-    nome: "Suíça",
-    grupo: "grupo G",
-  }
-];
-
-//retornar objeto por ID
-function buscarSelecaoPorId(id) {
-  return selecoes.filter(selecao => selecao.id == id);
-}
-
-// pegando o index do array para deleter ou atualizar
-function buscarIndexSelecao(id) {
-  return selecoes.findIndex(selecao => selecao.id == id);
-}
+import conexao from "../database/conexao.js"
 
 const app = express();
-app.use(express.json());
+app.use(express.json()); //indicar para o express ler body com json
+
+// //retornar objeto por ID
+// function buscarSelecaoPorId(id) {
+//   return selecoes.filter(selecao => selecao.id == id);
+// }
+
+// // pegando o index do array para deleter ou atualizar
+// function buscarIndexSelecao(id) {
+//   return selecoes.findIndex(selecao => selecao.id == id);
+// }
 
 // rotas da API
-
 // rotas get
-app.get("/", (req, res) => {
-  res.status(200).send("Server Running!");
-});
-
 app.get("/selecoes", (req, res) => {
-  res.status(200).send(selecoes);
+  const sql = 'SELECT * FROM selecoes;'
+  conexao.query(sql, (err, result) => {
+    if (err) {
+      res.status(404).send(err)
+    } else {
+      res.status(200).json(result)
+     }
+  })
 });
 
 app.get("/selecoes/:id", (req, res) => {
-  let index = req.params.id;
-  //console.log(index)
-  res.json(buscarSelecaoPorId(index));
+  let id = req.params.id;
+  const sql = 'SELECT * FROM selecoes WHERE id=?;'
+  conexao.query(sql, id, (err, result) => {
+    const linha = result[0]
+    if (err) {
+      res.status(404).json(err)
+    } else {
+      res.status(200).json(linha)
+     }
+  })
 });
 
 //rotas delete 
 app.delete("/selecoes/:id", (req,res)=>{
-  let id = req.params.id
-  let index = buscarIndexSelecao(id)
-  selecoes.splice(index, 1)  
-  res.send(`Seleção com id ${id}  deletada com sucesso!`)
+   let id = req.params.id;
+  const sql = 'DELETE FROM selecoes WHERE id=?;'
+  conexao.query(sql, id, (err, result) => {
+    if (err) {
+      res.status(404).json(err)
+    } else {
+      res.status(200).json(result)
+     }
+  })
+  
 })
 
 //rotas post
 app.post("/selecoes", (req, res) => {
-  const novaSelecao = req.body;
-  selecoes.push(novaSelecao);
-  res.status(201).send("Selecao Cadastrada!");
+  let selecao = req.body
+  const sql = 'INSERT INTO selecoes SET ?;'
+  conexao.query(sql, selecao, (err, result) => {
+    if (err) {
+      res.status(400).json(err)
+    } else {
+      res.status(201).json(result)
+     }
+  })
+  
 });
 
+
+// rotas put
 app.put("/selecoes/:id", (req, res)=>{
-    const id = req.params.id
-    let index = buscarIndexSelecao(id)
-    selecoes[index].nome = req.body.nome
-    selecoes[index].grupo = req.body.grupo
-    res.json(selecoes)
+    let selecao = req.body;
+    let id = req. params.id;
+    const sql = 'UPDATE selecoes SET ? WHERE id=?;'
+    conexao.query(sql, [selecao, id], (err, result) => {
+      if (err) {
+        res.status(400).json(err)
+      } else {
+        res.status(200).json(result)
+       }
+    })
 })
 
 // fim das rotas
